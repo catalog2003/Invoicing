@@ -1,0 +1,97 @@
+﻿@{
+    ViewData["Title"] = "Labour List";
+}
+
+<div ng-app="labourApp" ng-controller="LabourController" class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>Labour List</h2>
+        <a class="btn btn-primary" asp-action="Create">
+            <i class="fas fa-plus"></i> Add New Labour
+        </a>
+    </div>
+
+    <div class="alert alert-success" ng-show="successMessage">
+        {{successMessage}}
+    </div>
+    <div class="alert alert-danger" ng-show="errorMessage">
+        {{errorMessage}}
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-bordered table-striped table-hover">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Name</th>
+                            <th>Address</th>
+                            <th>PAN</th>
+                            <th>Mobile No</th>
+                            <th>Bank</th>
+                            <th>Account Number</th>
+                            <th>IFSC</th>
+                            <th>Branch</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr ng-repeat="labour in labours">
+                            <td>{{labour.name}}</td>
+                            <td>{{labour.address}}</td>
+                            <td>{{labour.pan}}</td>
+                            <td>{{labour.mobileNo}}</td>
+                            <td>{{labour.bank}}</td>
+                            <td>{{labour.accountNumber}}</td>
+                            <td>{{labour.ifsc}}</td>
+                            <td>{{labour.branch}}</td>
+                            <td>
+                                <a class="btn btn-sm btn-warning" href="/Labour/Edit/{{labour.id}}">
+                                    <i class="fas fa-edit"></i> Edit
+                                </a>
+                                <button class="btn btn-sm btn-danger" ng-click="deleteLabour(labour.id, labour.name)">
+                                    <i class="fas fa-trash"></i> Delete
+                                </button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://ajax.googleapis.com/ajax/libs/angularjs/1.8.2/angular.min.js"></script>
+    <script>
+        var app = angular.module('labourApp', []);
+        app.controller('LabourController', function ($scope, $http) {
+            $scope.labours = [];
+            $scope.successMessage = "";
+            $scope.errorMessage = "";
+
+            // Load all labours
+            $http.get('/Labour/GetLabours').then(function (response) {
+                $scope.labours = response.data;
+            }, function () {
+                $scope.errorMessage = "Failed to load labours.";
+            });
+
+            // Delete labour
+            $scope.deleteLabour = function (id, name) {
+                if (confirm('Are you sure you want to delete "' + name + '"?')) {
+                    $http.post('/Labour/DeleteLabour',  id)
+                        .then(function (response) {
+                            if (response.data.status) {
+                                $scope.successMessage = "Labour deleted successfully!";
+                                $scope.labours = $scope.labours.filter(l => l.id !== id);
+                            } else {
+                                $scope.errorMessage = response.data.message || "Failed to delete labour.";
+                            }
+                        }, function () {
+                            $scope.errorMessage = "Error occurred while deleting.";
+                        });
+                }
+            };
+        });
+    </script>
+}

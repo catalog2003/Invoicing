@@ -1,0 +1,179 @@
+﻿@{
+    ViewData["Title"] = "Edit Invoice";
+}
+
+<div ng-app="invoiceApp" ng-controller="EditController" class="container mt-3" ng-init="loadInvoice(@ViewBag.InvoiceId)">
+    <div class="card shadow-lg border-0 rounded-3">
+        <div class="card-header bg-primary text-white text-center">
+            <h3>Edit Invoice</h3>
+        </div>
+        <div class="card-body p-4">
+
+            <form ng-submit="updateInvoice()">
+
+                <!-- Dropdowns for Company, Labour, Template -->
+                <div class="row mb-3">
+                    <div class="col-md-4">
+                        <label class="form-label">Company</label>
+                        <select ng-model="invoice.companyId" class="form-select"
+                                ng-options="c.id as c.companyName for c in companies" required>
+                            <option value="">-- Select Company --</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label">Labour</label>
+                        <select ng-model="invoice.labourId" class="form-select"
+                                ng-options="l.id as l.name for l in labours" required>
+                            <option value="">-- Select Labour --</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label">Template</label>
+                        <select ng-model="invoice.templateId" class="form-select"
+                                ng-options="t.id as t.templateName for t in templates" required>
+                            <option value="">-- Select Template --</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Items Table -->
+                <h5 class="mt-4">Items</h5>
+                <table class="table table-bordered">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Item Name</th>
+                            <th>Measurement</th>
+                            <th>Price / Sq.Ft</th>
+                            <th>Amount</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr ng-repeat="item in invoice.tblInvoiceItems">
+                            <td><input type="text" class="form-control" ng-model="item.itemName" /></td>
+                            <td><input type="text" class="form-control" ng-model="item.measurement" /></td>
+                            <td><input type="number" class="form-control" ng-model="item.pricePerSqFt" ng-change="calculateAmount(item)" /></td>
+                            <td>{{item.amount | currency}}</td>
+                            <td><button type="button" class="btn btn-danger btn-sm" ng-click="removeItem($index)">x</button></td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <button type="button" class="btn btn-secondary" ng-click="addItem()">+ Add Item</button>
+
+                <!-- Total -->
+                <div class="mt-3 text-end">
+                    <h5>Total: {{getTotal() | currency}}</h5>
+                </div>
+
+                <div class="text-center mt-4">
+                    <button type="submit" class="btn btn-success px-4">Update</button>
+                    <a asp-action="Index" class="btn btn-secondary ms-2 px-4">Cancel</a>
+                </div>
+
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://ajax.googleapis.com/ajax/libs/angularjs/1.8.2/angular.min.js"></script>
+    <script>
+        var app = angular.module('invoiceApp', []);
+
+        app.controller('EditController', function ($scope, $http) {
+            $scope.invoice = { tblInvoiceItems: [] };
+            $scope.companies = [];
+            $scope.labours = [];
+            $scope.templates = [];
+
+            // Load dropdown data (Company, Labour, Template)
+            $http.get('/Invoice/GetDropdownData').then(function (res) {
+                $scope.companies = res.data.companies || [];
+                $scope.labours = res.data.labours || [];
+                $scope.templates = res.data.templates || [];
+
+                console.log('Dropdown data loaded:', {
+                    companies: $scope.companies,
+                    labours: $scope.labours,
+                    templates: $scope.templates
+                });
+            }).catch(function(error) {
+                console.error('Error loading dropdown data:', error);
+                alert('Error loading dropdown data');
+            });
+
+            // Load Invoice by ID
+            $scope.loadInvoice = function (id) {
+                if (!id) {
+                    console.error('No invoice ID provided');
+                    return;
+                }
+
+                $http.get('/Invoice/GetInvoiceById/' + id).then(function (res) {
+                    $scope.invoice = res.data;
+                    console.log('Invoice loaded:', $scope.invoice);
+
+                    // Ensure items array exists
+                    if (!$scope.invoice.tblInvoiceItems) {
+                        $scope.invoice.tblInvoiceItems = [];
+                    }
+                }).catch(function(error) {
+                    console.error('Error loading invoice:', error);
+                    alert("Error loading invoice.");
+                });
+            };
+
+            // Add new item row
+            $scope.addItem = function () {
+                if (!$scope.invoice.tblInvoiceItems) {
+                    $scope.invoice.tblInvoiceItems = [];
+                }
+                $scope.invoice.tblInvoiceItems.push({
+                    itemName: '',
+                    measurement: '',
+                    pricePerSqFt: 0,
+                    amount: 0
+                });
+            };
+
+            // Remove item row
+            $scope.removeItem = function (index) {
+                if ($scope.invoice.tblInvoiceItems && $scope.invoice.tblInvoiceItems.length > index) {
+                    $scope.invoice.tblInvoiceItems.splice(index, 1);
+                }
+            };
+
+            // Recalculate item amount
+            $scope.calculateAmount = function (item) {
+                item.amount = parseFloat(item.pricePerSqFt || 0);
+            };
+
+            // Compute total
+            $scope.getTotal = function () {
+                if (!$scope.invoice.tblInvoiceItems) return 0;
+                return $scope.invoice.tblInvoiceItems.reduce((sum, i) => sum + (parseFloat(i.amount) || 0), 0);
+            };
+
+            // Update invoice
+            $scope.updateInvoice = function () {
+                $scope.invoice.totalAmount = $scope.getTotal();
+                console.log('Updating invoice:', $scope.invoice);
+
+                $http.post('/Invoice/UpdateInvoice', $scope.invoice).then(function (res) {
+                    if (res.data.status) {
+                        alert("Invoice updated successfully!");
+                        window.location.href = '/Invoice/Index';
+                    } else {
+                        alert(res.data.message || "Error updating invoice");
+                    }
+                }).catch(function(error) {
+                    console.error('Error updating invoice:', error);
+                    alert("Error updating invoice");
+                });
+            };
+        });
+    </script>
+}

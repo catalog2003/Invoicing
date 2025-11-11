@@ -1,0 +1,283 @@
+﻿@{
+    ViewData["Title"] = "Invoices";
+}
+
+<div ng-app="invoiceApp" ng-controller="InvoiceController" class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>Invoice List</h2>
+        <a class="btn btn-primary" asp-action="Create">+ Add Invoice</a>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <div class="alert alert-info" ng-if="loading">
+                <i class="fas fa-spinner fa-spin"></i> Loading invoices...
+            </div>
+
+            <div class="alert alert-warning" ng-if="!loading && errorMessage">
+                <strong>Error:</strong> {{errorMessage}}
+                <button class="btn btn-sm btn-outline-warning ms-2" ng-click="loadInvoices()">Retry</button>
+            </div>
+
+            <div ng-if="!loading && !errorMessage && invoices.length === 0" class="text-center p-4">
+                <i class="fas fa-file-invoice fa-3x text-muted mb-3"></i>
+                <h5 class="text-muted">No invoices found</h5>
+                <p class="text-muted">Create your first invoice to get started.</p>
+                <a class="btn btn-primary" asp-action="Create">Create First Invoice</a>
+            </div>
+
+            <div ng-if="!loading && !errorMessage && invoices.length > 0">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div class="text-muted">
+                        Showing {{invoices.length}} invoice(s)
+                    </div>
+                    <button class="btn btn-outline-secondary btn-sm" ng-click="loadInvoices()">
+                        <i class="fas fa-refresh"></i> Refresh
+                    </button>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-bordered table-striped table-hover">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>ID</th>
+                                <th>Company</th>
+                                <th>Labour</th>
+                                <th>Template</th>
+                                <th>Date</th>
+                                <th>Items</th>
+                                <th>Total Amount</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr ng-repeat="inv in invoices" ng-class="{'table-warning': !inv.isActive}">
+                                <td>
+                                    <strong>#{{inv.id}}</strong>
+                                </td>
+                                <td>
+                                    <span ng-if="inv.company">{{inv.company.companyName || inv.company.name}}</span>
+                                    <span ng-if="!inv.company" class="text-muted">N/A</span>
+                                </td>
+                                <td>
+                                    <span ng-if="inv.labour">{{inv.labour.name || inv.labour.labourName}}</span>
+                                    <span ng-if="!inv.labour" class="text-muted">N/A</span>
+                                </td>
+                                <td>
+                                    <span ng-if="inv.template">{{inv.template.templateName || inv.template.name}}</span>
+                                    <span ng-if="!inv.template" class="text-muted">N/A</span>
+                                </td>
+                                <td>
+                                    <span ng-if="inv.date">{{inv.date | date:'MMM dd, yyyy'}}</span>
+                                    <span ng-if="!inv.date" class="text-muted">-</span>
+                                </td>
+                                <td class="text-center">
+                                    <span class="badge bg-primary" ng-if="inv.tblInvoiceItems && inv.tblInvoiceItems.length > 0">
+                                        {{inv.tblInvoiceItems.length}} items
+                                    </span>
+                                    <span class="badge bg-secondary" ng-if="!inv.tblInvoiceItems || inv.tblInvoiceItems.length === 0">
+                                        0 items
+                                    </span>
+                                </td>
+                                <td class="text-end">
+                                    <strong>{{getInvoiceTotal(inv) | currency:'₹ ':2}}</strong>
+                                </td>
+                                <td>
+                                    <div class="btn-group btn-group-sm">
+                                        <a class="btn btn-warning" href="/Invoice/Edit/{{inv.id}}" title="Edit">
+                                            <i class="fas fa-edit"></i>
+                                        </a>
+                                        <button class="btn btn-danger" ng-click="deleteInvoice(inv.id)" title="Delete">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                        <button class="btn btn-info" ng-click="viewInvoice(inv)" title="View Details">
+                                            <i class="fas fa-eye"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Debug Information (remove in production) -->
+                <div class="mt-4" ng-if="invoices.length > 0">
+                    <details>
+                        <summary class="text-muted">Debug Information</summary>
+                        <div class="card mt-2">
+                            <div class="card-body">
+                                <h6>First Invoice Object:</h6>
+                                <pre>{{invoices[0] | json}}</pre>
+                            </div>
+                        </div>
+                    </details>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- View Invoice Modal -->
+<div class="modal fade" id="viewInvoiceModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title">Invoice Details #{{selectedInvoice?.id}}</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div ng-if="selectedInvoice">
+                    <div class="row mb-3">
+                        <div class="col-md-4">
+                            <strong>Company:</strong> {{selectedInvoice.company?.companyName || 'N/A'}}
+                        </div>
+                        <div class="col-md-4">
+                            <strong>Labour:</strong> {{selectedInvoice.labour?.name || 'N/A'}}
+                        </div>
+                        <div class="col-md-4">
+                            <strong>Template:</strong> {{selectedInvoice.template?.templateName || 'N/A'}}
+                        </div>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <strong>Date:</strong> {{selectedInvoice.date | date:'fullDate'}}
+                        </div>
+                        <div class="col-md-6">
+                            <strong>Total Amount:</strong> {{getInvoiceTotal(selectedInvoice) | currency:'₹ ':2}}
+                        </div>
+                    </div>
+
+                    <h6 class="mt-4">Items</h6>
+                    <table class="table table-sm table-bordered" ng-if="selectedInvoice.tblInvoiceItems && selectedInvoice.tblInvoiceItems.length > 0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Item Name</th>
+                                <th>Measurement</th>
+                                <th>Price/Sq.Ft</th>
+                                <th>Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr ng-repeat="item in selectedInvoice.tblInvoiceItems">
+                                <td>{{item.itemName}}</td>
+                                <td>{{item.measurement}}</td>
+                                <td class="text-end">{{item.pricePerSqFt | currency:'₹ ':2}}</td>
+                                <td class="text-end">{{item.amount | currency:'₹ ':2}}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <div ng-if="!selectedInvoice.tblInvoiceItems || selectedInvoice.tblInvoiceItems.length === 0" class="text-muted">
+                        No items found for this invoice.
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://ajax.googleapis.com/ajax/libs/angularjs/1.8.2/angular.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/js/all.min.js"></script>
+    <script>
+        var app = angular.module('invoiceApp', []);
+
+        app.controller('InvoiceController', function ($scope, $http) {
+            $scope.invoices = [];
+            $scope.loading = true;
+            $scope.errorMessage = '';
+            $scope.selectedInvoice = null;
+
+            // Calculate total for each invoice
+            $scope.getInvoiceTotal = function(invoice) {
+                // First try totalAmount property
+                if (invoice.totalAmount && invoice.totalAmount > 0) {
+                    return invoice.totalAmount;
+                }
+
+                // Then try calculating from items
+                if (invoice.tblInvoiceItems && invoice.tblInvoiceItems.length > 0) {
+                    return invoice.tblInvoiceItems.reduce((sum, item) => {
+                        return sum + (parseFloat(item.amount) || 0);
+                    }, 0);
+                }
+
+                // Finally try items property (if different name)
+                if (invoice.items && invoice.items.length > 0) {
+                    return invoice.items.reduce((sum, item) => {
+                        return sum + (parseFloat(item.amount) || 0);
+                    }, 0);
+                }
+
+                return 0;
+            };
+
+            // Load invoices
+            $scope.loadInvoices = function() {
+                $scope.loading = true;
+                $scope.errorMessage = '';
+
+                console.log('Loading invoices from API...');
+
+                $http.get('/Invoice/GetInvoices').then(function (res) {
+                    console.log('✅ API Response received:', res);
+                    console.log('📦 Response data:', res.data);
+
+                    $scope.invoices = res.data || [];
+
+                    // Debug information
+                    if ($scope.invoices.length > 0) {
+                        console.log('🎯 First invoice details:', $scope.invoices[0]);
+                        console.log('🏢 Company data:', $scope.invoices[0].company);
+                        console.log('👷 Labour data:', $scope.invoices[0].labour);
+                        console.log('📝 Template data:', $scope.invoices[0].template);
+                        console.log('📦 Items data:', $scope.invoices[0].tblInvoiceItems);
+
+                        // Log all property names of first invoice
+                        console.log('🔍 All properties of first invoice:', Object.keys($scope.invoices[0]));
+                    } else {
+                        console.log('ℹ️ No invoices found in response');
+                    }
+
+                    $scope.loading = false;
+
+                }).catch(function(error) {
+                    console.error('❌ Error loading invoices:', error);
+                    console.error('📋 Error details:', error.data);
+
+                    $scope.errorMessage = error.data?.message || error.statusText || 'Failed to load invoices';
+                    $scope.loading = false;
+                });
+            };
+
+            // View invoice details
+            $scope.viewInvoice = function(invoice) {
+                $scope.selectedInvoice = invoice;
+                var modal = new bootstrap.Modal(document.getElementById('viewInvoiceModal'));
+                modal.show();
+            };
+
+            // Delete invoice
+            $scope.deleteInvoice = function (id) {
+                if (confirm('Are you sure you want to delete invoice #' + id + '? This action cannot be undone.')) {
+                    $http.post('/Invoice/DeleteInvoice', id).then(function (res) {
+                        if (res.data.status) {
+                            alert("✅ Invoice deleted successfully!");
+                            $scope.loadInvoices();
+                        } else {
+                            alert("❌ " + (res.data.message || "Error deleting invoice"));
+                        }
+                    }).catch(function(error) {
+                        console.error('Error deleting invoice:', error);
+                        alert("❌ Error deleting invoice: " + (error.data?.message || error.statusText));
+                    });
+                }
+            };
+
+            // Initial load
+            $scope.loadInvoices();
+        });
+    </script>
+}

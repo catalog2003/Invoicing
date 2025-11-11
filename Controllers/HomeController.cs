@@ -1,0 +1,275 @@
+using Invoicing.Models;
+using Invoicing.ModelView;
+using Invoicing.Service;
+using log4net;
+using Microsoft.AspNetCore.Mvc;
+using System.Net.Mail;
+using Invoicing.Models;
+
+namespace Invoicing.Controllers
+{
+
+
+    public class HomeController : Controller
+    {
+
+        private readonly IUserService _user;
+        private readonly IRoleService _role;
+        private readonly ILogger<HomeController> _logger;
+        private readonly IPermissionService _permissionService;
+
+        public HomeController(IUserService user, IRoleService role, IPermissionService permissionService, ILogger<HomeController> logger)
+        {
+            _logger = logger;
+            _user = user;
+            _role = role;
+            _permissionService = permissionService;
+        }
+
+
+        [HttpPost]
+        public async Task<JsonResult> GetUsers(bool status, int pageNumber, int pageSize, string search)
+        {
+            try
+            {
+                var user = await _user.GetUser(status, pageNumber, pageSize, search);
+                return Json(user);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex,"Error during getting user");
+                return Json(ex.Message);
+            }
+        }
+        
+        [HttpGet]
+        public async Task<JsonResult> GetUserById()
+        {
+            try
+            {
+                int id = int.Parse(Request.Cookies["UserId"]);
+                var user = await _user.GetUserById(id);
+                return Json(user);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error during getting user");
+                return Json(ex.Message);
+            }
+        }
+        [HttpPost]
+        
+        public async Task<ActionResult> AddEditUser([FromBody] UserDto user, int flag)
+        {
+            try
+            {
+                if (flag == 0)
+                {
+                    user.CreatedBy = int.Parse(Request.Cookies["UserId"]);
+                }
+                else
+                {
+                    user.UpdatedBy = int.Parse(Request.Cookies["UserId"]);
+                }
+                var result = await _user.AddUser(user, flag);
+                return Ok(result);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error during adding user");
+                return StatusCode(500, ex.Message);
+            }
+        }
+
+        //Login Page
+        public IActionResult Index()
+        {
+            try
+            {
+                var cookieValue = Request.Cookies["UserId"];
+                var userName = Request.Cookies["Username"]?.ToString();
+                var role = Request.Cookies["Role"]?.ToString();
+
+                if (cookieValue != null)
+                {
+                    return RedirectToAction("Dashboard", "Home");
+                    // return RedirectToAction("Client", "Master");
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error during login");
+                if (ex.InnerException != null)
+                    _logger.LogError(ex.InnerException.ToString(), "Inner Excepton");
+            }
+            return View();
+        }
+        
+        public IActionResult ForgotPass()
+        {
+            return View();
+        }
+        
+        public IActionResult Privacy()
+        {
+            return View();
+        }
+
+        [HttpPost]
+        public async Task<JsonResult> Login([FromBody] SignInRequest signInReques)
+        {
+            try
+            {
+                var userList = await _user.Login(signInReques.LoginUsername, signInReques.Password);
+                var roleList = await _role.GetRole();
+
+                if (!userList.Any())
+                {
+                    var result = new
+                    {
+                        status = false,
+                        message = "Usename or Password not match",
+                    };
+
+                    return Json(result);
+                }
+                else
+                {
+                    var response = userList.FirstOrDefault();
+                    var role = roleList.Where(x => x.Id == response?.RoleId).First();
+
+                    HttpContext.Session.SetString("UserId", response.Id.ToString());
+                    CookieOptions useridCookieOptions = new CookieOptions
+                    {
+                        Expires = DateTime.Now.AddDays(24)
+                    };
+                    Response.Cookies.Append("UserId", response.Id.ToString(), useridCookieOptions);
+                    //
+                    HttpContext.Session.SetString("Username", response.Name.ToString());
+                    CookieOptions usernameCookieOptions = new CookieOptions
+                    {
+                        Expires = DateTime.Now.AddDays(24)
+                    };
+                    
+                    Response.Cookies.Append("Username", response.Name.ToString(), usernameCookieOptions);
+                    
+                    //
+                    HttpContext.Session.SetString("Role", role.Name);
+                    CookieOptions RoleCookieOptions = new CookieOptions
+                    {
+                        Expires = DateTime.Now.AddDays(24)
+                    };
+                    Response.Cookies.Append("Role", role.Name, RoleCookieOptions);
+
+                    var result = new
+                    {
+                        status = true,
+                        message = "Success",
+                    };
+
+                    return Json(result);
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error during login");
+                var result = new
+                {
+                    status = false,
+                    message = ex.Message,
+                };
+
+                return Json(result);
+            }
+        }
+
+        public IActionResult LogOut()
+        {
+
+            try
+            {
+                // Remove session values
+                HttpContext.Session.Remove("UserId");
+                HttpContext.Session.Remove("Username"); 
+                HttpContext.Session.Remove("Role");
+
+
+                // Remove cookies
+                Response.Cookies.Delete("UserId");
+                Response.Cookies.Delete("Username");
+                Response.Cookies.Delete("Role");
+
+                //return View("Index");
+                return RedirectToAction("Index", "Home");
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error during logout");
+                return View("Error");
+            }
+        }
+        
+        public async Task<IActionResult> Dashboard()
+        {
+            return View();
+        }
+
+        [HttpPost]
+        public async Task<string> ForgotPassword(string email)
+        {
+            try
+            {
+                var query = await _user.ForgotPassword(email);
+
+                if (query.Any())
+                {
+                    if (query.First().Password.ToString() != null)
+                    {
+                        //string Senderid = "support@cloudinfosoft.com";
+                        //string senderpwd = "";
+
+                        string Senderid = "vp2172002@gmail.com";
+                        string senderpwd = "";
+
+                        string msg = "Your Password is '" + query.First().Password.ToString() + "'";
+                        string subject = "Password Recovery";
+
+                        SmtpClient client = new SmtpClient();
+
+                        client.Port = 587;
+                        // client.Host = "smtp.zoho.com";
+                        client.Host = "smtp.gmail.com";
+                        client.EnableSsl = true;
+                        client.Timeout = 100000;
+                        client.DeliveryMethod = SmtpDeliveryMethod.Network;
+                        client.UseDefaultCredentials = false;
+                        client.Credentials = new System.Net.NetworkCredential(Senderid, senderpwd);
+
+                        MailMessage message = new MailMessage();
+                        message.From = new MailAddress(Senderid);
+                        message.To.Add(email);
+                        message.Subject = subject;
+                        message.Body = msg;
+
+                        client.Send(message);
+
+
+                        return "Success";
+                    }
+                    else
+                    {
+                        return "No User is Registered with this email.";
+                    }
+                }
+                else
+                {
+                    return "No User is Registered with this email.";
+                }
+            }
+            catch (Exception ex)
+            {
+                return ex.Message;
+            }
+        }
+    }
+}

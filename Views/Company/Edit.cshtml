@@ -1,0 +1,84 @@
+﻿@{
+    ViewData["Title"] = "Edit Company";
+}
+
+<div ng-app="companyApp" ng-controller="EditController" class="container mt-2" ng-init="loadCompany(@ViewBag.CompanyId)">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow-lg border-0 rounded-3">
+                <div class="card-header bg-primary text-white text-center">
+                    <h2 class="mb-0">Edit Company</h2>
+                </div>
+                <div class="card-body p-4">
+
+                    <div class="alert alert-success" ng-show="successMessage">
+                        {{successMessage}}
+                    </div>
+                    <div class="alert alert-danger" ng-show="errorMessage">
+                        {{errorMessage}}
+                    </div>
+
+                    <form name="editForm" ng-submit="updateCompany()" novalidate>
+                        <input type="hidden" ng-model="company.id" />
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Company Name</label>
+                            <input type="text" ng-model="company.companyName" class="form-control" placeholder="Enter company name" required />
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Address</label>
+                            <textarea ng-model="company.address" class="form-control" rows="3"></textarea>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Project</label>
+                            <textarea ng-model="company.project" class="form-control" rows="3"></textarea>
+                        </div>
+
+
+                        <div class="text-center">
+                            <button type="submit" class="btn btn-primary px-4" ng-disabled="editForm.$invalid">Update</button>
+                            <a asp-action="Index" class="btn btn-secondary px-4 ms-2">Cancel</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://ajax.googleapis.com/ajax/libs/angularjs/1.8.2/angular.min.js"></script>
+    <script>
+        var app = angular.module('companyApp', []);
+        app.controller('EditController', function ($scope, $http) {
+            $scope.company = {};
+            $scope.successMessage = "";
+            $scope.errorMessage = "";
+
+            // Load existing labour by ID
+            $scope.loadCompany = function (id) {
+                $http.get('/Company/GetCompanyById/' + id).then(function (response) {
+                    $scope.company = response.data;
+                }, function () {
+                    $scope.errorMessage = "Failed to load company details.";
+                });
+            };
+
+            // Update labour details
+            $scope.updateCompany = function () {
+                $http.post('/Company/UpdateCompany', $scope.company)
+                    .then(function (response) {
+                        if (response.data.status) {
+                            $scope.successMessage = "Company updated successfully!";
+                            $scope.errorMessage = "";
+                        } else {
+                            $scope.errorMessage = response.data.message || "Failed to update company.";
+                        }
+                    }, function () {
+                        $scope.errorMessage = "Error occurred while updating company.";
+                    });
+            };
+        });
+    </script>
+}

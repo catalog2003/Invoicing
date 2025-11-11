@@ -1,0 +1,112 @@
+﻿@{
+    ViewData["Title"] = "Edit Labour";
+}
+
+<div ng-app="labourApp" ng-controller="EditController" class="container mt-2" ng-init="loadLabour(@ViewBag.LabourId)">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow-lg border-0 rounded-3">
+                <div class="card-header bg-primary text-white text-center">
+                    <h2 class="mb-0">Edit Labour</h2>
+                </div>
+                <div class="card-body p-4">
+
+                    <div class="alert alert-success" ng-show="successMessage">
+                        {{successMessage}}
+                    </div>
+                    <div class="alert alert-danger" ng-show="errorMessage">
+                        {{errorMessage}}
+                    </div>
+
+                    <form name="editForm" ng-submit="updateLabour()" novalidate>
+                        <input type="hidden" ng-model="labour.id" />
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Name</label>
+                            <input type="text" ng-model="labour.name" class="form-control" placeholder="Enter labour name" required />
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Address</label>
+                            <textarea ng-model="labour.address" class="form-control" rows="3"></textarea>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-semibold">PAN</label>
+                                <input type="text" ng-model="labour.pan" class="form-control" />
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-semibold">Mobile No</label>
+                                <input type="text" ng-model="labour.mobileNo" class="form-control" />
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-semibold">Bank</label>
+                                <input type="text" ng-model="labour.bank" class="form-control" />
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-semibold">Account Number</label>
+                                <input type="text" ng-model="labour.accountNumber" class="form-control" />
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-semibold">IFSC</label>
+                                <input type="text" ng-model="labour.ifsc" class="form-control" />
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-semibold">Branch</label>
+                                <input type="text" ng-model="labour.branch" class="form-control" />
+                            </div>
+                        </div>
+
+                        <div class="text-center">
+                            <button type="submit" class="btn btn-primary px-4" ng-disabled="editForm.$invalid">Update</button>
+                            <a asp-action="Index" class="btn btn-secondary px-4 ms-2">Cancel</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://ajax.googleapis.com/ajax/libs/angularjs/1.8.2/angular.min.js"></script>
+    <script>
+        var app = angular.module('labourApp', []);
+        app.controller('EditController', function ($scope, $http) {
+            $scope.labour = {};
+            $scope.successMessage = "";
+            $scope.errorMessage = "";
+
+            // Load existing labour by ID
+            $scope.loadLabour = function (id) {
+                $http.get('/Labour/GetLabourById/' + id).then(function (response) {
+                    $scope.labour = response.data;
+                }, function () {
+                    $scope.errorMessage = "Failed to load labour details.";
+                });
+            };
+
+            // Update labour details
+            $scope.updateLabour = function () {
+                $http.post('/Labour/UpdateLabour', $scope.labour)
+                    .then(function (response) {
+                        if (response.data.status) {
+                            $scope.successMessage = "Labour updated successfully!";
+                            $scope.errorMessage = "";
+                        } else {
+                            $scope.errorMessage = response.data.message || "Failed to update labour.";
+                        }
+                    }, function () {
+                        $scope.errorMessage = "Error occurred while updating labour.";
+                    });
+            };
+        });
+    </script>
+}

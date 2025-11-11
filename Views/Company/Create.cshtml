@@ -1,0 +1,75 @@
+﻿@{
+    ViewData["Title"] = "Create Company";
+}
+
+<div ng-app="companyApp" ng-controller="CreateController" class="container mt-2">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow-lg border-0 rounded-3">
+                <div class="card-header bg-primary text-white text-center">
+                    <h2 class="mb-0">Create Company</h2>
+                </div>
+                <div class="card-body p-4">
+
+                    <div class="alert alert-success" ng-show="successMessage">
+                        {{successMessage}}
+                    </div>
+                    <div class="alert alert-danger" ng-show="errorMessage">
+                        {{errorMessage}}
+                    </div>
+
+                    <form name="createForm" ng-submit="saveCompany()">
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Company Name</label>
+                            <input type="text" ng-model="company.companyName" class="form-control" placeholder="Enter company name" required />
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Address</label>
+                            <textarea ng-model="company.address" class="form-control" rows="3"></textarea>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Project</label>
+                            <textarea ng-model="company.project" class="form-control" rows="3"></textarea>
+                        </div>
+
+                      
+ 
+
+                        <div class="text-center">
+                            <button type="submit" class="btn btn-primary px-4" ng-disabled="createForm.$invalid">Save</button>
+                            <a asp-action="Index" class="btn btn-secondary px-4 ms-2">Cancel</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://ajax.googleapis.com/ajax/libs/angularjs/1.8.2/angular.min.js"></script>
+    <script>
+        var app = angular.module('companyApp', []);
+        app.controller('CreateController', function ($scope, $http) {
+            $scope.company = {};
+            $scope.successMessage = "";
+            $scope.errorMessage = "";
+
+            $scope.saveCompany = function () {
+                $http.post('/Company/AddCompany', $scope.company)
+                    .then(function (response) {
+                        if (response.data.status) {
+                            $scope.successMessage = "Company added successfully!";
+                            $scope.company = {};
+                            $scope.errorMessage = "";
+                        } else {
+                            $scope.errorMessage = response.data.message || "Failed to save Company.";
+                        }
+                    }, function () {
+                        $scope.errorMessage = "Error occurred while saving company.";
+                    });
+            };
+        });
+    </script>
+}

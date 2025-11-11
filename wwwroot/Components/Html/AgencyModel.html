@@ -1,0 +1,35 @@
+﻿<div class="modal fade" id="AgencyDetailsModal">
+    <div class="modal-dialog modal-dialog-centered custom-modal-two">
+        <div class="modal-content bg-body-secondary border-black border">
+            <div class="page-wrapper-new p-0">
+                <div class="content">
+                    <div class="modal-header border-0 custom-modal-header">
+                        <div class="page-title">
+                            <h5>{{ isEditing ? 'Edit Agency' : 'Add Agency' }}</h5>
+                        </div>
+                        <button type="button" class="btn-close bg-body-secondary border border-black" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body custom-modal-body">
+                        <form ng-submit="AgencyForm.$valid && AgencySave()" name="AgencyForm" novalidate>
+                            <div class="row">
+                                <div class="col-lg-12">
+                                    <div class="input-blocks mb-3">
+                                        <label>Agency</label>
+                                        <input type="text" id="agency" ng-model="currentAgency.name" class="form-control bg-light-subtle" required />
+                                        <div ng-show="AgencyForm.name.$touched && AgencyForm.name.$invalid" class="text-danger">
+                                            Agency is required.
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="modal-footer-btn text-center">
+                                <button type="button" class="btn btn-label-secondary me-2" data-bs-dismiss="modal">Cancel</button>
+                                <button type="submit" class="btn btn-secondary" ng-disabled="AgencyForm.$invalid">{{ isEditing ? 'Save Changes' : 'Add' }}</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

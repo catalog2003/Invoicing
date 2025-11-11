@@ -1,0 +1,351 @@
+﻿<html>
+    <head>
+        <title>Permission</title>
+        <style>
+            .table > :not(caption) > * > * {
+                padding: .5rem .5rem;
+                color: var(--bs-table-color-state, var(--bs-table-color-type, var(--bs-table-color)));
+                background-color: var(--bs-table-bg);
+                border-bottom-width: var(--bs-border-width);
+                box-shadow: inset 0 0 0 9999px var(--bs-table-bg-state, var(--bs-table-bg-type, var(--bs-table-accent-bg)));
+            }</style>
+    </head>
+    <body>
+        @* <link href="~/assets/css/datatables.bootstrap5.min.css" rel="stylesheet" /> *@
+        <div ng-app="Invoicing" ng-controller="permissionCntrl" ng-init="fillAllDataList();">
+            <div class="page-header">
+                @*<div class="page-btn">
+                    <a ng-if="RoleFlag != true" ng-click="active = true; GetRoles()" class="btn btn-secondary">
+                        <i data-feather="arrow-left" class="me-2"></i>Back to Permission
+                    </a>
+                </div> *@
+            </div>
+
+            <div class="card table-list-card">
+                <div class="card-body">
+                    <div class="row add-item row d-flex align-items-center">
+                        @* <a ng-if="RoleFlag != true" ng-click="active = true; GetRoles()"><i data-feather="arrow-left" class="me-2"></i></a> *@
+                        <div class="col-lg-6 col-md-12 d-flex align-items-center">
+                            <a ng-show="back == true" ng-click="GetRoles()" class="mb-3 ctmCursor me-3">
+                                <i class="bi bi-arrow-left-circle-fill fs-4 text-secondary"></i>
+                            </a>
+                            <div class="page-title col">
+                                <h4>Role Permissions</h4>
+                            </div>
+                        </div>
+                        <div class="col-lg-6 col-md-12">
+                            <input name="search" type="search" ng-model="searchQuery" class="form-control mb-3" placeholder="Search..." />
+                        </div>
+                    </div>
+                    <div ng-show="back == true">
+                        <h6>
+                            <a class="text-decoration-none text-black ctmCursor" ng-click="GetRoles()">{{type}}</a>
+                            {{name}}</h6>
+                    </div>
+                    <!-- For Users Design -->
+                    <div class="table-responsive" ng-if="UserFlag == true">
+                        <table class="table datanew">
+                            <thead class="sticky-header">
+                                <tr>
+                                    <th class="text-center">Sr No.</th>
+                                    <th class="text-center">Name</th>
+                                    <th class="text-center">Branch</th>
+                                    <th class="text-center">Role</th>
+                                    <th class="text-center">Email</th>
+                                    <th class="text-center">Contact No.</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr ng-click="UserwisePerm(ud)" ng-repeat="ud in user | filter:{$:searchQuery}">
+                                    <td class="text-center">{{$index + 1}}</td>
+                                    <td class="text-center" ng-bind="ud.name"></td>
+                                    <td class="text-center" ng-bind="ud.branch"></td>
+                                    <td class="text-center" ng-bind="ud.roleName"></td>
+                                    <td class="text-center" ng-bind="ud.email"></td>
+                                    <td class="text-center" ng-bind="ud.contactNo"></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- For Roles Design -->
+                    <div class="table-responsive" ng-if="RoleFlag == true">
+                        <table class="table datanew">
+                            <thead>
+                                <tr>
+                                    <th>Sr No.</th>
+                                    <th>Name</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr ng-click="RolewisePerm(ud)" ng-repeat="ud in role | filter:{$:searchQuery}">
+                                    <td class="ctmCursor">{{$index + 1}}</td>
+                                    <td class="ctmCursor" ng-bind="ud.name"></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div ng-if="MenuFlag == true">
+                        <div class="accordion" id="accordionExample">
+                            <div class="accordion-item" ng-repeat="ud in menu | filter:{$:searchQuery}">
+                                <h2 class="accordion-header" id="heading{{$index}}">
+                                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
+                                            data-bs-target="#collapse{{$index}}" aria-expanded="false"
+                                            aria-controls="collapse{{$index}}">
+                                        {{$index + 1}}. {{ ud.parentName || 'Main' }}
+                                    </button>
+                                </h2>
+                                <div id="collapse{{$index}}" class="accordion-collapse collapse"
+                                     aria-labelledby="heading{{$index}}" data-bs-parent="#accordionExample">
+                                    <div class="accordion-body">
+                                        <ul class="list-unstyled ps-3">
+                                            <li ng-repeat="i in ud.items | filter:{$:searchQuery}">
+                                                <h6 class="fw-bold">{{ i.name }}</h6>
+                                                <div class="custom-filed bg-white">
+                                                    <div class="input-block add-lists">
+                                                        <div ng-repeat="x in i.actionList">
+                                                            <label>
+                                                                <input type="checkbox" name="{{x.action}}" ng-model="x.isEnabled"
+                                                                       ng-change="PermissionUpdate(i.id, i.actionList)"
+                                                                       style="height:14px" />
+                                                                {{ x.action }}
+                                                            </label>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+            
+                    <!-- Menu Permissions 
+                    <div class="card mb-0" ng-if="MenuFlag == true">
+                        <div class="card-body add-product pb-0" >
+                            <div class="" ng-repeat="ud in menu | filter:{$:searchQuery}">
+                                <ul style="padding-left:0px !important; margin-bottom:0px !important">
+                                    <li class="nav-item dropdown sidebar-nav" style="list-style:none">
+                                        @* <a class="accordion-button collapsed" data-bs-target="#{{ud.parentName || 'Main'}}" data-bs-toggle="collapse" href="#" style="padding:10px;"> *@
+                                        @*     <h5>{{$index + 1}}. {{ ud.parentName || 'Main' }}</h5> *@
+                                        @* </a> *@
+                                        <div class="accordion" id="accordionExample">
+                                            <div class="accordion-item">
+                                                <div class="accordion-header" id="headingFour">
+                                                    <div class="accordion-button" data-bs-toggle="collapse" data-bs-target="#collapseFour" aria-controls="collapseFour">
+                                                        <div class="text-editor add-list">
+                                                            <a href="javascript:void(0);" data-bs-toggle="collapse" data-bs-target="#{{ud.parentName || 'Main'}}">
+                                                                <div class="addproduct-icon list" style="border:none;padding:0px;margin:0px">
+                                                                    <h5><i data-feather="list" class="add-info"></i><span>{{$index + 1}}. {{ ud.parentName || 'Main' }}</span></h5>
+                                                                    <i data-feather="chevron-down" class="chevron-down-add"></i>
+                                                                </div>
+                                                            </a>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <ul id="{{ud.parentName || 'Main'}}" class="nav-content collapse" style="padding:1rem !important">
+                                            <li ng-repeat="i in ud.items | filter:{$:searchQuery}">
+                                                <h6 style="font-weight:bold">{{ i.name }}</h6>
+                                                <div class="text-editor add-list add">
+
+                                                    @* <label for="{{x.action}}">  *@
+                                                    @*      <input type="checkbox" name="{{x.action}}" ng-model="x.isEnabled" ng-change="PermissionUpdate(i.id, i.actionList)" />  *@
+                                                    @*      {{ x.action }}  *@
+                                                    @*  </label> *@
+                                                    <div class="custom-filed" style="padding:0px;background-color:white">
+                                                        <div class="input-block add-lists">
+                                                            <div ng-repeat="x in i.actionList">
+                                                                <label for="{{$index + 1}}.{{x.action}}">
+                                                                    <input type="checkbox" name="{{x.action}}" ng-model="x.isEnabled" ng-change="PermissionUpdate(i.id, i.actionList)" style="height:14px" />
+                                                                    {{ x.action }}
+                                                                </label>
+                                                            </div>
+                                                        </div>  
+                                                    </div>
+                                                </div>
+                                            </li>
+                                        </ul>
+
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>-->
+                </div>
+            </div>
+        </div>
+        <script>
+
+            var app = angular.module('Invoicing', []);
+            app.controller('permissionCntrl', function ($scope, $compile, $http, $window, $filter) {
+
+                $scope.fillAllDataList = function () {
+                    //$scope.GetMenuMaster();
+                    $scope.GetRoles();
+                    //$scope.GetRoles();
+                    $scope.type = "Role";
+                };
+
+                //$scope.GetMenuMaster = function () {
+                //    $http({
+                //        method: 'GET',
+                //        url: '/Permission/GetMenuMaster',
+                //        headers: {
+                //            'Content-Type': 'application/json; charset=utf-8',
+                //            'dataType': 'json'
+                //        },
+                //        data: {}
+                //    }).then(function (response) {
+                //        //$scope.menuMaster = response.data;
+
+                //    }, function myError(response) {
+                //        $window.alert(response.data);
+                //    })
+                //};
+
+                $scope.GetMenuByUser = function () {
+                    if ($scope.UserId != undefined && $scope.UserId > 0) {
+                        $http({
+                            method: 'POST',
+                            url: '/Permission/GetMenuByUser?UserId=' + $scope.UserId,
+                            headers: {
+                                'Content-Type': 'application/json; charset=utf-8',
+                                'dataType': 'json'
+                            },
+                            data: {}
+                        }).then(function (response) {
+                            $scope.menu = response.data;
+                        }, function myError(response) {
+                            $window.alert(response.data);
+                        })
+                    }
+                };
+
+                $scope.GetMenuByRole = function () {
+                    if ($scope.RoleId != undefined && $scope.RoleId > 0) {
+                        $http({
+                            method: 'POST',
+                            url: '/Permission/GetMenuByRole?RoleId=' + $scope.RoleId,
+                            headers: {
+                                'Content-Type': 'application/json; charset=utf-8',
+                                'dataType': 'json'
+                            },
+                            data: {}
+                        }).then(function (response) {
+                            $scope.menu = response.data;
+                        }, function myError(response) {
+                            $window.alert(response.data);
+                        })
+                    }
+                };
+
+                $scope.GetUser = function () {
+                    $http({
+                        method: 'POST',
+                        url: '/Home/GetUsers?status=' + true,
+                    }).then(function (response) {
+                        $scope.user = response.data;
+                        $scope.RoleFlag = false;
+                        $scope.UserFlag = true;
+                        $scope.MenuFlag = false;
+                        $scope.type = "User";
+                        $scope.name = undefined;
+                    }, function myError(response) {
+                        $window.alert(response.data);
+                    })
+                };
+
+                $scope.GetRoles = function () {
+                    $http({
+                        method: 'GET',
+                        url: '/User/GetRoles',
+                    }).then(function (response) {
+                        $scope.role = response.data;
+                        $scope.RoleFlag = true;
+                        $scope.UserFlag = false;
+                        $scope.MenuFlag = false;
+                        $scope.type = "Role";
+                        $scope.back = false;
+                        $scope.name = undefined
+                    }, function myError(response) {
+                        $window.alert(response.data);
+                    })
+                };
+
+                $scope.UserwisePerm = function (user) {
+                    $scope.menuMaster = undefined;
+
+                    $scope.RoleFlag = false;
+                    $scope.UserFlag = false;
+                    $scope.MenuFlag = true;
+                    $scope.name = " > " + user.name;
+                    $scope.UserId = user.id;
+                    $scope.RoleId = undefined;
+
+                    $scope.GetMenuByUser();
+
+                };
+
+                $scope.RolewisePerm = function (role) {
+                    $scope.menuMaster = undefined;
+
+                    $scope.RoleFlag = false;
+                    $scope.UserFlag = false;
+                    $scope.MenuFlag = true;
+                    $scope.name = " > " + role.name;
+                    $scope.UserId = undefined;
+                    $scope.RoleId = role.id;
+                    $scope.back=true;
+                    $scope.GetMenuByRole();
+                };
+
+                $scope.PermissionUpdate = function (menuId, actionList) {
+
+                    var reducedJson = []
+                    actionList.forEach(x => {
+                        var item = { action: x.action, isEnabled: x.isEnabled };
+                        reducedJson.push(item);
+                    })
+
+                    var perm = {
+                        userId: $scope.UserId,
+                        roleId: $scope.RoleId,
+                        menuId: menuId,
+                        actions: JSON.stringify(reducedJson)
+                    }
+
+                    $http({
+                        method: 'POST',
+                        url: '/Permission/UpdatePermission',
+                        headers: {
+                            'Content-Type': 'application/json; charset=utf-8',
+                            'dataType': 'json'
+                        },
+                        data: perm
+                    }).then(function (response) {
+                        if (response.data.status == true) {
+                            toastr.success(response.data.message);
+                        }
+                        else {
+                            toastr.error(response.data.message);
+                        }
+                    }, function (response) {
+                        alert(response.data);
+                    });
+                }
+
+                $scope.navtoPermission = function () {
+                        window.open('/Permission', '_self');
+                };
+            });
+
+
+
+        </script>
+    </body>
+</html>

@@ -1,0 +1,88 @@
+﻿@{
+    ViewData["Title"] = "Company List";
+}
+
+<div ng-app="companyApp" ng-controller="CompanyController" class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>Company List</h2>
+        <a class="btn btn-primary" asp-action="Create">
+            <i class="fas fa-plus"></i> Add New Company
+        </a>
+    </div>
+
+    <div class="alert alert-success" ng-show="successMessage">
+        {{successMessage}}
+    </div>
+    <div class="alert alert-danger" ng-show="errorMessage">
+        {{errorMessage}}
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-bordered table-striped table-hover">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Company Name</th>
+                            <th>Address</th>
+                            <th>Project</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr ng-repeat="company in companies">
+                            <td>{{company.companyName}}</td>
+                            <td>{{company.address}}</td>
+                            <td>{{company.project}}</td>
+                            
+                            <td>
+                                <a class="btn btn-sm btn-warning" href="/Company/Edit/{{company.id}}">
+                                    <i class="fas fa-edit"></i> Edit
+                                </a>
+                                <button class="btn btn-sm btn-danger" ng-click="deleteCompany(company.id, company.companyName)">
+                                    <i class="fas fa-trash"></i> Delete
+                                </button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://ajax.googleapis.com/ajax/libs/angularjs/1.8.2/angular.min.js"></script>
+    <script>
+        var app = angular.module('companyApp', []);
+        app.controller('CompanyController', function ($scope, $http) {
+            $scope.companies = [];
+            $scope.successMessage = "";
+            $scope.errorMessage = "";
+
+            // Load all labours
+            $http.get('/Company/GetCompanies').then(function (response) {
+                $scope.companies = response.data;
+            }, function () {
+                $scope.errorMessage = "Failed to load companies.";
+            });
+
+            // Delete labour
+            $scope.deleteCompany = function (id, companyname) {
+                if (confirm('Are you sure you want to delete "' + companyname + '"?')) {
+                    $http.post('/Company/DeleteCompany', id )
+                        .then(function (response) {
+                            if (response.data.status) {
+                                $scope.successMessage = "Company deleted successfully!";
+                                $scope.companies = $scope.companies.filter(l => l.id !== id);
+                            } else {
+                                $scope.errorMessage = response.data.message || "Failed to delete company.";
+                            }
+                        }, function () {
+                            $scope.errorMessage = "Error occurred while deleting.";
+                        });
+                }
+            };
+        });
+    </script>
+}

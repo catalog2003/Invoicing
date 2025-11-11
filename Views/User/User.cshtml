@@ -1,0 +1,229 @@
+﻿<html>
+    <head>
+        <title>User Management</title>
+    </head>
+    <body>
+        <div ng-app="Invoicing" ng-controller="UserCtrl">
+            <div class="card table-list-card">
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-lg-6 col-md-12">
+                            <h4>User Management</h4>
+                        </div>
+                        <div class="col-lg-6 col-md-12 text-end mb-3">
+                            <button ng-click="openuserModal()" class="btn btn-secondary"><i data-feather="plus-circle" class="me-2"></i>Add New User</button>
+                        </div>
+                    </div>
+            
+                    <div class="search-input d-flex justify-content-end mb-3">
+                        <!-- Using ng-model in input and ng-click for button to trigger search -->
+                        <input name="userSearchInput" type="search" ng-model="searchQuery" class="form-control userSearchTextBox" placeholder="Search..." />
+                        @* <a href="#" class="btn btn-searchset"> *@
+                        @*     <i data-feather="search" class="feather-search"></i> *@
+                        @* </a> *@
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="table ">
+                            <thead class="sticky-header text-nowrap">
+                                <tr>
+                                    <th>#</th>
+                                    <th sorting list="user" column-name="name" default-order="asc" style="min-width: 240px;">
+                                        User Name
+                                        <span>
+                                            <i class="fa fa-sort-up thcolor"></i>
+                                        </span>
+                                    </th>
+                                    <th sorting list="user" column-name="roleName" default-order="asc">
+                                        Role Name
+                                        <span>
+                                            <i class="fa fa-sort-up thcolor"></i>
+                                        </span>
+                                    </th>
+                                    <th sorting list="user" column-name="email" default-order="asc">
+                                        Email
+                                        <span>
+                                            <i class="fa fa-sort-up thcolor"></i>
+                                        </span>
+                                    </th>
+                                    <th sorting list="user" column-name="contactNo" default-order="asc">
+                                        Mobile <span>
+                                            <i class="fa fa-sort-up thcolor"></i>
+                                        </span>
+                                    </th>
+                                    <th sorting list="user" column-name="address" default-order="asc">
+                                        Address <span>
+                                            <i class="fa fa-sort-up thcolor"></i>
+                                        </span>
+                                    </th>
+                                    <th>Updated By</th>
+                                    <th>Updated At</th>
+                                    <th class="fixed-col bg-white">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr ng-repeat="u in user | filter: searchQuery">
+                                    <td>{{ ($index + 1) + ((pageNumber - 1) * pageSize) }}</td>
+                                    <td>{{ u.name }}</td>
+                                    <td>{{ u.roleName }}</td>
+                                    <td>{{ u.email }}</td>
+                                    <td>{{ u.contactNo }}</td>
+                                    <td style="min-width: 250px;">{{ u.address }}</td>
+                                    <td ng-bind="u.updatedByName" class="text-nowrap"></td>
+                                    <td ng-bind="u.updatedAt | date:'dd-MM-yyyy'" class="text-nowrap"></td>
+                                    <td class="action-table-data text-nowrap fixed-col">
+                                        <div class="edit-delete-action">
+                                            <a class="me-2 ctmCursor" ng-click="openuserModal(u)" style="color:green;">
+                                                <i  class="bi bi-pencil fs-5"></i>
+                                            </a>
+                                 
+                                            <a class="confirm-text ctmCursor" ng-click="deleteUser(u)" style="color:red;">
+                                                <i  class="bi bi-trash fs-5"></i>
+                                            </a>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Unified Top Controls and Pagination (One Line Layout) -->
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 p-3">
+
+                        <!-- Item Count Info -->
+                        <div class="text-muted" ng-if="totalItems">
+                            <small>Showing {{ user.length }} of {{ totalItems }} items</small>
+                        </div>
+
+                        <!-- Page Size Selector -->
+                        <div class="d-flex align-items-center">
+                            <label for="pageSizeSelect" class="me-2 mb-0">Show</label>
+                            <select id="pageSizeSelect"
+                                    ng-model="pageSize"
+                                    class="form-select form-select-sm w-auto me-2"
+                                    ng-change="changePagesize()">
+                                <option value="5">5</option>
+                                <option value="10">10</option>
+                                <option value="15">15</option>
+                                <option value="9999">All</option>
+                            </select>
+                            <span class="text-muted">entries</span>
+                        </div>
+
+                        <!-- Pagination -->
+                        <div class="d-flex align-items-center">
+                            <ul class="pagination pagination-sm mb-0">
+                                <li class="page-item" ng-class="{disabled: pageNumber == 1}">
+                                    <a class="page-link" href="#" ng-click="prevPage()" aria-label="Previous">
+                                        <i class="bi bi-caret-left-fill"></i>
+                                    </a>
+                                </li>
+                                <li class="page-item disabled">
+                                    <span class="page-link bg-light text-dark border-0 rounded-pill px-3">
+                                        Page {{ pageNumber }} of {{ totalPages }}
+                                    </span>
+                                </li>
+                                <li class="page-item" ng-class="{disabled: pageNumber >= totalPages}">
+                                    <a class="page-link" href="#" ng-click="nextPage()" aria-label="Next">
+                                        <i class="bi bi-caret-right-fill"></i>
+                                    </a>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Add User -->
+            <user trigger="triggerUserDirective" on-success="loadUsers()"></user>
+            <!-- /Add User -->
+        </div>
+
+        <script>
+            angular.module('Invoicing', []).controller('UserCtrl', function ($scope, $http,$timeout) {
+                $scope.user = [];
+                $scope.currentUser = {};
+                $scope.isEditing = false;
+                var isProcessing = false;
+
+                $scope.openuserModal = function (ud) {
+                    if ($scope.triggerUserDirective) {
+                        $scope.triggerUserDirective(ud);
+                    }
+                };
+
+                $scope.pageNumber = 1;
+                $scope.pageSize = '10'; // Default page size
+
+                $scope.totalItems = 0;
+
+                $scope.changePagesize = function () {
+                    $scope.pageNumber = 1;
+                    $scope.loadUsers();
+                };
+                $scope.prevPage = function () {
+                    if ($scope.pageNumber > 1) {
+                        $scope.pageNumber--;
+                        $scope.loadUsers();
+                    }
+                };
+
+                $scope.nextPage = function () {
+                    if ($scope.pageNumber < $scope.totalPages) {
+                        $scope.pageNumber++;
+                        $scope.loadUsers();
+                    }
+                };
+
+                // Load Customers
+                $scope.loadUsers = function () {
+                            $http.get('/User/GetUserByRole',{
+                                 params: {
+                                     pageNumber: $scope.pageNumber,
+                                     pageSize: $scope.pageSize,
+                                     search: $scope.searchQuery || ''
+                                 }
+                            }).then(function (response) {
+                            $scope.user = response.data.items   ;
+                             $scope.totalItems = response.data.totalRecords;
+                             $scope.pageNumber = response.data.pageNumber;
+                             $scope.totalPages = response.data.totalPages;
+
+                        }, function (error) {
+                            console.error('Error loading Users:', error);
+
+                        });
+                    };
+
+                $scope.deleteUser = function (user) {
+                    Swal.fire({
+                        title: 'Are you sure?',
+                        text: "You won't be able to revert this!",
+                        icon: 'warning',
+                        showCancelButton: true,
+                        confirmButtonText: 'Yes, delete it!',
+                        cancelButtonText: 'No, keep it'
+                    }).then((result) => {
+                        if (result.isConfirmed) {
+                            $http.post('/User/UpdateUserbyColumn', user).then(function (response) {
+                            if (response.data.success == true) {
+                                toastr.success(response.data.message);
+                            }
+                            else {
+                                toastr.error(response.data.message);
+                            }
+                                $scope.loadUsers();
+                            });
+                        }
+                    });
+                };
+
+                // Initial load
+                $scope.loadUsers();
+                // $scope.loadRole();
+            });
+        </script>
+
+        <script src="~/Components/DirectiveJS/UserDirective.js"></script>
+    </body>
+</html>

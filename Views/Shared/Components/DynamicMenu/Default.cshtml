@@ -1,0 +1,97 @@
+﻿@using Invoicing.ModelView
+@model List<MenuViewModel>
+
+@{
+	var user = "";
+	var role = "";
+	try
+	{
+		user = Context.Request.Cookies["UserId"];
+		role = Context.Request.Cookies["Role"];
+	}
+	catch { }
+}
+
+@functions {
+	public bool IsActive(string controller, string action)
+	{
+		var currentController = Context.Request.RouteValues["controller"]?.ToString();
+		var currentAction = Context.Request.RouteValues["action"]?.ToString();
+		return string.Equals(controller, currentController, StringComparison.OrdinalIgnoreCase)
+			&& string.Equals(action, currentAction, StringComparison.OrdinalIgnoreCase);
+	}
+}
+
+<ul class="menu-inner py-1">
+
+	@if (role == "Admin")
+	{
+		<li class="menu-item @(IsActive("Permission", "Index") ? "active" : "")">
+			<a asp-action="Index" asp-controller="Permission" class="menu-link">
+				<i class="bi bi-gear-fill me-2 icon-20px text-heading mb-2"></i>
+				<div>Permissions</div>
+			</a>
+		</li>
+
+		<li class="menu-item @(IsActive("User", "User") ? "active" : "")">
+			<a asp-action="User" asp-controller="User" class="menu-link">
+				<i class="bi bi-people-fill me-2 icon-20px text-heading mb-2"></i>
+				<div>Manage User</div>
+			</a>
+		</li>
+	}
+
+	@foreach (var menuGroup in Model)
+	{
+		// top-level single links (Dashboard, etc.)
+		if (menuGroup.ParentId == 0)
+		{
+			foreach (var submenu in menuGroup.Menus)
+			{
+				var parts = submenu.Url?.Split('/') ?? new string[0];
+				var controller = parts.Length > 0 ? parts[0] : "";
+				var action = parts.Length > 1 ? parts[1] : "";
+
+				<li class="menu-item @(IsActive(controller, action) ? "active" : "")">
+					<a asp-controller="@controller" asp-action="@action" class="menu-link">
+						<i class="@submenu.Icon me-2 icon-20px text-heading mb-2"></i>
+						<div>@submenu.Name</div>
+					</a>
+				</li>
+			}
+		}
+		else
+		{
+			// grouped submenu (e.g., Master)
+			var isGroupActive = menuGroup.Menus.Any(m =>
+			{
+				var parts = m.Url?.Split('/') ?? new string[0];
+				var c = parts.Length > 0 ? parts[0] : "";
+				var a = parts.Length > 1 ? parts[1] : "";
+				return IsActive(c, a);
+			});
+
+			<li class="menu-item @(isGroupActive ? "active open" : "")">
+				<a href="javascript:void(0);" class="menu-link menu-toggle">
+					<i class="@menuGroup.Icon me-2 icon-20px text-heading mb-2"></i>
+					<div>@menuGroup.ParentMenuName</div>
+				</a>
+
+				<ul class="menu-sub">
+					@foreach (var submenu in menuGroup.Menus)
+					{
+						var parts = submenu.Url?.Split('/') ?? new string[0];
+						var controller = parts.Length > 0 ? parts[0] : "";
+						var action = parts.Length > 1 ? parts[1] : "";
+
+						<li class="menu-item @(IsActive(controller, action) ? "active" : "")">
+							<a asp-controller="@controller" asp-action="@action" class="menu-link">
+								<div>@submenu.Name</div>
+							</a>
+						</li>
+					}
+				</ul>
+			</li>
+		}
+	}
+</ul>

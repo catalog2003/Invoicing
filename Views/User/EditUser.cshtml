@@ -1,0 +1,148 @@
+﻿
+<!DOCTYPE html>
+@{
+    var list = Model as IEnumerable<ActionItem>;
+    bool edit = list?.Any(x => x.Action.ToUpper() == "EDIT" && x.IsEnabled) ?? false;
+
+}
+
+<div ng-app="Invoicing" ng-controller="ClientController">
+
+    <div class="page-header">
+        <div class="page-title">
+            <h4>Profile Management</h4>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-body">
+            <form>
+                <div class="row">
+                    <div class="col-lg-6 col-sm-12">
+                        <div class="input-blocks">
+                            <label class="form-label">Name</label>
+                            <input type="text" id="name" ng-disabled="isShow || isEditable" ng-model="currentUser.name" class="form-control" placeholder="User Name" required />
+                        </div>
+
+                    </div>
+                    <div class="col-lg-6 col-sm-12">
+                        <div class="input-blocks">
+                            <label>Email</label>
+                            <input type="text" id="email" ng-disabled="isShow || isEditable" ng-model="currentUser.email" class="form-control" placeholder="Email" />
+                        </div>
+                    </div>
+                    <div class="col-lg-6 col-sm-12">
+                        <div class="input-blocks">
+                            <label class="form-label">Phone</label>
+                            <input type="text" id="contactNo" ng-disabled="isShow || isEditable" ng-model="currentUser.contactNo" class="form-control" placeholder="Contact No" />
+                        </div>
+                    </div>
+                    <div class="col-lg-6 col-sm-12">
+                        <div class="input-blocks">
+                            <label class="form-label">Password</label>
+                            <div class="pass-group">
+                                <input type="text" id="password" ng-disabled="isShow || isEditable" ng-model="currentUser.password" class="pass-input form-control" placeholder="Password" />
+                                <span class="fas toggle-password fa-eye-slash"></span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-6 col-sm-12">
+                        <div class="input-blocks">
+                            <label class="form-label">Address</label>
+                            <textarea id="address" ng-disabled="isShow || isEditable" ng-model="currentUser.address" class="form-control mb-1" placeholder="Address" required></textarea>
+                        </div>
+                    </div>
+                   
+                    <div class="col-12">
+                   
+                            <button type="submit" ng-click="editForm()" class="btn btn-submit me-2" ng-disabled="processdone">{{isEditable ? 'Edit' : 'Save'}}</button>
+                     
+                        <button type="button" class="btn btn-cancel" data-bs-dismiss="modal" ng-click="gotoclient()">
+                            Close
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+    <script>
+        var edit = @edit.ToString().ToLower();
+
+        angular.module('Invoicing', []).controller('ClientController', function ($scope, $http) {
+        $scope.user = [];
+        $scope.currentUser = {};
+        $scope.isEditing = false;
+        var isProcessing = false;
+        $scope.processdone = false;
+        $scope.isShow = !edit;
+        $scope.isEditable = true;
+
+
+            $scope.editForm = function () {
+                $scope.isEditable = !$scope.isEditable;
+                if ($scope.isEditable) {
+                    $scope.saveUser();
+                }
+            };
+
+            // Load Customers
+            $scope.loadDetails = function () {
+                $http.get('/User/GetUserById').then(function (response) {
+                    $scope.currentUser = response.data;
+
+                }, function (error) {
+                    console.error('Error loading Users:', error);
+
+                });
+            };
+
+            // Save Customer
+            $scope.saveUser = function () {
+                $scope.processdone = true;
+                if (isProcessing) return;
+                isProcessing = true;
+                const url = '/User/UpdateUser/' + $scope.currentUser.id;
+                $http.post(url, $scope.currentUser).then(function (response) {
+                    if (response.data.success) {
+                        Swal.fire({
+                            title: 'Success',
+                            text: response.data.message || 'Operation successful!',
+                            icon: 'success',
+                            confirmButtonText: 'OK'
+                        });
+                        $scope.processdone = false;
+                        $scope.loadDetails();
+                    } else {
+                        Swal.fire({
+                            title: 'Error!',
+                            text: response.data.message || 'There was an issue adding the User.',
+                            icon: 'error',
+                            confirmButtonText: 'Try Again'
+                        });
+                        $scope.processdone = false;
+                    }
+                    isProcessing = false;
+                }, function (error) {
+                    Swal.fire({
+                        title: 'Error',
+                        text: 'An error occurred.',
+                        icon: 'error',
+                        confirmButtonText: 'OK'
+                    });
+                    isProcessing = false;
+                    $scope.processdone = false;
+                });
+            };
+
+            $scope.gotohome = function (){
+                    window.open('/Home/Dashboard', '_self');
+            }
+
+            // Initial load
+            $scope.loadDetails();
+        });
+    </script>
+
+

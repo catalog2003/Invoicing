@@ -1,0 +1,159 @@
+﻿@{
+    var list = Model as IEnumerable<ActionItem>;
+    bool edit = list?.Any(x => x.Action.ToUpper() == "EDIT" && x.IsEnabled) ?? false;
+    bool add = list?.Any(x => x.Action.ToUpper() == "ADD" && x.IsEnabled) ?? false;
+}
+
+
+<div ng-app="Invoicing" ng-controller="ClientController">
+
+
+    <div class="page-header">
+        <div class="add-item d-flex">
+            <div class="page-title">
+                <h4>Role Management</h4>
+                @* <h6>Manage your products</h6> *@
+            </div>
+        </div>
+        <div class="page-btn">
+            @if (add)
+            {
+                <button ng-click="openroleModal()" class="btn btn-added"><i data-feather="plus-circle" class="me-2"></i>Add New Role</button>
+            }
+
+        </div>
+    </div>
+
+
+    <div class="card table-list-card">
+        <div class="card-body">
+            <div class="table-top">
+                <div class="search-set">
+                    <div class="search-input">
+                        <!-- Using ng-model in input and ng-click for button to trigger search -->
+                        <input type="search" ng-model="searchQuery" class="form-control" placeholder="Search..." />
+                        @* <a href="#" class="btn btn-searchset"> *@
+                        @*     <i data-feather="search" class="feather-search"></i> *@
+                        @* </a> *@
+                    </div>
+                </div>
+            </div>
+
+
+            <div class="table-responsive">
+                <table class="table ">
+                    <thead class="sticky-header">
+                        <tr>
+                            <th>#</th>
+                            <th sorting list="role" column-name="name" default-order="asc">
+                                RoleName
+                                <span>
+                                    <i class="fa fa-sort-up thcolor"></i>
+                                </span>
+                            </th>
+
+                            <th sorting list="role" column-name="createdAt" default-order="asc">
+                                Created At <span>
+                                    <i class="fa fa-sort-up thcolor"></i>
+                                </span>
+                            </th>
+                            @* <th>Created By</th> *@
+                            @* <th>Updated At</th> *@
+                            @* <th>Updated By</th> *@
+                            <th class="no-sort sticky-action">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr ng-repeat="u in role | filter: searchQuery">
+                            <td>{{ $index + 1 }}</td>
+                            <td>{{ u.name }}</td>
+                            <td>{{ u.createdAt | date:'dd-MM-yyyy' }}</td>
+                            @* <td>{{ u.createdByName }}</td> *@
+                            @* <td>{{ u.updatedAt | date:'dd-MM-yyyy' }}</td> *@
+                            @* <td>{{ u.updatedByName }}</td> *@
+                            <td class="action-table-data">
+                                <div class="edit-delete-action">
+
+                                    @if (edit)
+                                    {
+                                        <a class="me-2 p-2" ng-click="openroleModal(u)">
+                                            <i data-feather="edit" class="feather-edit"></i>
+                                        </a>
+                                    }
+                                    <a class="confirm-text p-2" ng-click="deleteRole(u)">
+                                        <i data-feather="trash-2" class="feather-trash-2"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+        </div>
+    </div>
+
+
+    <!-- Add User -->
+    <role trigger="triggerRoleDirective" on-success="loadRole()"></role>
+    <!-- /Add User -->
+</div>
+
+
+<script>
+    angular.module('Invoicing', []).controller('ClientController', function ($scope, $http,$timeout) {
+            $scope.role = [];
+            $scope.currentUser = {};
+            $scope.isEditing = false;
+            var isProcessing = false;
+
+             $scope.openroleModal = function (ud) {
+
+            if ($scope.triggerRoleDirective) {
+                $scope.triggerRoleDirective(ud);
+            }
+
+        };
+
+            // Load Customers
+            $scope.loadRole = function () {
+                $http.get('/User/GetRoles').then(function (response) {
+                    $scope.role = response.data;
+
+                }, function (error) {
+                    console.error('Error loading Roles:', error);
+
+                });
+            };
+
+
+            $scope.deleteRole = function (role) {
+                Swal.fire({
+                    title: 'Are you sure?',
+                    text: "You won't be able to revert this!",
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonText: 'Yes, delete it!',
+                    cancelButtonText: 'No, keep it'
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        $http.post('/User/UpdateRolebyColumn', user).then(function (response) {
+                            Swal.fire({
+                                title: response.data.success ? 'Deleted!' : 'Error',
+                                text: response.data.success ? 'Role has been deleted.' : 'An error occurred.',
+                                icon: response.data.success ? 'success' : 'error',
+                                confirmButtonText: 'OK'
+                            });
+                            $scope.loadUsers();
+                        });
+                    }
+                });
+            };
+
+            // Initial load
+            $scope.loadRole();
+            // $scope.loadRole();
+        });
+</script>
+
+<script src="~/Components/DirectiveJS/RoleDirective.js"></script>
